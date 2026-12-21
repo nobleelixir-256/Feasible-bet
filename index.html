@@ -217,7 +217,39 @@ html,body,#appView,#appView>main{max-width:100%;overflow-x:clip}
 .admin-workspace-copy{display:grid;gap:3px;min-width:0}.admin-workspace-copy b{font-size:.94rem}.admin-workspace-copy small{font-size:.76rem;color:var(--muted,#9aa8bf);line-height:1.35}.admin-workspace-arrow{margin-left:auto;font-size:1.5rem;color:var(--muted,#9aa8bf)}
 .payment-method-logo{display:block;max-width:76px;max-height:42px;object-fit:contain;margin:5px 0 9px;border-radius:6px}
 @media(max-width:520px){.admin-workspace-grid{grid-template-columns:1fr}.admin-workspace-group{padding:12px}.admin-workspace-item{padding:10px}}
-.password-entry{position:relative;display:flex;align-items:center}.password-entry input{width:100%;padding-right:54px}.password-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:42px;height:40px;border:0;background:transparent;color:inherit;font-size:20px;cursor:pointer;z-index:2}</style></head>
+.password-entry{position:relative;display:flex;align-items:center}.password-entry input{width:100%;padding-right:54px}.password-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:42px;height:40px;border:0;background:transparent;color:inherit;font-size:20px;cursor:pointer;z-index:2}
+
+/* Feasible Bet: keep Place Bet clear of the Netlify badge on small screens. */
+#slip > .row{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:9px !important;
+  margin-top:10px !important;
+}
+#slip > .row #slipStake{
+  display:block;
+  width:100% !important;
+  flex:0 0 auto !important;
+}
+#slip > .row > .btn{
+  display:block;
+  flex:0 0 auto !important;
+  align-self:flex-start !important;
+  width:min(62%, 240px) !important;
+  min-height:44px;
+  margin:0 0 12px 0 !important;
+  position:relative;
+  z-index:2;
+}
+#slip{padding-bottom:calc(20px + env(safe-area-inset-bottom)) !important;}
+@media(min-width:700px){
+  #slip > .row{flex-direction:row !important;align-items:center !important;}
+  #slip > .row #slipStake{flex:1 1 auto !important;width:auto !important;}
+  #slip > .row > .btn{width:auto !important;min-width:150px;margin:0 !important;}
+}
+
+</style></head>
 <body>
 <div id="authView" class="auth"><div class="auth-box">
 <div class="logo" id="loginLogoWrap">⚡</div><h1 id="loginAppName">Feasible-bet</h1><p class="muted" id="loginDesc">Virtual League Betting Simulation. Credits have no cash value.</p>
