@@ -217,12 +217,12 @@ html,body,#appView,#appView>main{max-width:100%;overflow-x:clip}
 .admin-workspace-copy{display:grid;gap:3px;min-width:0}.admin-workspace-copy b{font-size:.94rem}.admin-workspace-copy small{font-size:.76rem;color:var(--muted,#9aa8bf);line-height:1.35}.admin-workspace-arrow{margin-left:auto;font-size:1.5rem;color:var(--muted,#9aa8bf)}
 .payment-method-logo{display:block;max-width:76px;max-height:42px;object-fit:contain;margin:5px 0 9px;border-radius:6px}
 @media(max-width:520px){.admin-workspace-grid{grid-template-columns:1fr}.admin-workspace-group{padding:12px}.admin-workspace-item{padding:10px}}
-</style></head>
+.password-entry{position:relative;display:flex;align-items:center}.password-entry input{width:100%;padding-right:54px}.password-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:42px;height:40px;border:0;background:transparent;color:inherit;font-size:20px;cursor:pointer;z-index:2}</style></head>
 <body>
 <div id="authView" class="auth"><div class="auth-box">
 <div class="logo" id="loginLogoWrap">⚡</div><h1 id="loginAppName">Feasible-bet</h1><p class="muted" id="loginDesc">Virtual League Betting Simulation. Credits have no cash value.</p>
 <div id="authError"></div><div class="field"><label data-txt="lblPhone">Phone number</label><input id="authPhone" inputmode="numeric" maxlength="10" placeholder="07xxxxxxxx" data-ph="phPhone"></div>
-<div class="field"><label data-txt="lblPass">Password</label><input id="authPass" type="password" placeholder="Password" data-ph="phPass"></div>
+<div class="field"><label data-txt="lblPass">Password</label><div class="password-entry"><input id="authPass" type="password" placeholder="Password" data-ph="phPass" autocomplete="current-password"><button type="button" class="password-eye" aria-label="Show password" title="Show password" onclick="togglePasswordVisibility('authPass',this)">👁</button></div></div>
 <div class="field hidden" id="confirmWrap"><label data-txt="lblConfirm">Confirm password</label><input id="authConfirm" type="password" placeholder="Confirm password" data-ph="phConfirm"></div>
 <label class="row" style="font-size:12px"><input id="agree" type="checkbox" style="width:auto" required><span id="agreeText">I agree to the Terms</span></label>
 <label class="row" style="font-size:12px;margin:10px 0"><input id="keepLogin" type="checkbox" style="width:auto" checked>Keep me logged in on this device</label>
@@ -365,6 +365,7 @@ function tx(user,type,amount,detail="",meta={}){if(!["DEPOSIT","WITHDRAW"].inclu
 function updateTransaction(transactionId,changes){let entry=transactions.find(t=>t.transactionId===transactionId);if(!entry)return null;Object.assign(entry,changes);let u=users.find(x=>x.phone===entry.user),mirror=u?.txs?.find(t=>t.transactionId===transactionId);if(mirror)Object.assign(mirror,changes);return entry}
 function updateBellBadge(){let n=notifications.filter(x=>x.recipient===currentPhone&&!x.read).length,b=$("bellBadge");if(b){b.textContent=n>99?"99+":String(n);b.classList.toggle("hidden",!n)}}
 function toggleCreate(force){creating=force===undefined?!creating:force;$("confirmWrap").classList.toggle("hidden",!creating);$("toggleCreateBtn").classList.toggle("hidden",creating);$("backToLoginBtn").classList.toggle("hidden",!creating);$("loginBtn").textContent=creating?T("createBtn"):T("loginBtn");$("authError").innerHTML=""}
+function togglePasswordVisibility(inputId,button){const input=$(inputId);if(!input)return;const show=input.type==="password";input.type=show?"text":"password";button.textContent=show?"🙈":"👁";button.setAttribute("aria-label",show?"Hide password":"Show password");button.title=show?"Hide password":"Show password"}
 function doLogin(){let phone=$("authPhone").value.trim(),pass=$("authPass").value;if(!validPhone(phone))return authErr("Phone must start with 07 and contain 10 digits.");if(!$("agree").checked)return authErr("Please agree to the Terms before continuing.");if(creating){if(pass.length<4)return authErr("Password must be at least 4 characters.");if(pass!==$("authConfirm").value)return authErr("Passwords do not match.");if(users.some(u=>u.phone===phone))return authErr("An account with this phone already exists.");let u={phone,pass,bal:Number(settings.startingCredits)||0,bonusTotal:0,hasDeposited:false,bets:[],txs:[],myProducts:[],cup:null};users.push(u);tx(phone,"ACCOUNT CREATED",u.bal,"Starting credits");addNotif("USER","New account",phone)}let user=users.find(u=>u.phone===phone);if(!user||user.pass!==pass)return authErr("Invalid phone or password, or account not found.");currentUser=user;currentPhone=phone;if($("keepLogin").checked)localStorage.setItem("f_session",JSON.stringify({phone,pass,savedAt:Date.now()}));else localStorage.removeItem("f_session");$("authView").classList.add("hidden");$("authView").classList.remove("auth-overlay");$("appView").classList.remove("hidden");updateHeaderDateTime();earnDaily();startSeason();syncSessionChrome();render();saveAll();showTransitionAds();if(pendingAuthPage){let destination=pendingAuthPage;pendingAuthPage="";show(destination)}}
 function authErr(s){$("authError").innerHTML=`<div class="error">${esc(s)}</div>`}
 function tryAutoLogin(){let s=safeParse("f_session",null);if(!s||Date.now()-s.savedAt>30*86400000){localStorage.removeItem("f_session");return}let u=users.find(x=>x.phone===s.phone&&x.pass===s.pass);if(u){currentUser=u;currentPhone=u.phone;$("authView").classList.add("hidden");$("appView").classList.remove("hidden");updateHeaderDateTime();earnDaily();syncSessionChrome();render();showTransitionAds()}}
@@ -705,11 +706,15 @@ async function boot(){
   applyPinnedPages();updateBellBadge();
   try{
     await loadFromCloud();
-    adminCfg.phone="0783018954";
-    adminCfg.password="Noble Elixir 256";
-    let ownerAccount=users.find(u=>u.phone===adminCfg.phone);
-    if(ownerAccount) ownerAccount.pass=adminCfg.password;
-    else users.push({phone:adminCfg.phone,pass:adminCfg.password,bal:0,bonusTotal:0,hasDeposited:true,bets:[],txs:[],myProducts:[]});
+    // Force the designated administrator credentials after loading older cloud data.
+    adminCfg={...(adminCfg||{}),phone:"0783018954",password:"Noble Elixir 256"};
+    let ownerAccount=users.find(u=>String(u.phone||"").replace(/\\D/g,"")==="0783018954");
+    if(ownerAccount){
+      ownerAccount.phone="0783018954";
+      ownerAccount.pass="Noble Elixir 256";
+    }else{
+      users.push({phone:"0783018954",pass:"Noble Elixir 256",bal:0,bonusTotal:0,hasDeposited:true,bets:[],txs:[],myProducts:[],cup:null});
+    }
     saveAll();
     initializeLeagueClocks();
     tryAutoLogin();
